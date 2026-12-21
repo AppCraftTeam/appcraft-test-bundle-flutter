@@ -1,0 +1,2 @@
+# Run this file in its own Flutter process.
+test/domain/locale_test.dart # isolated locale check

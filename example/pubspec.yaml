@@ -1,0 +1,16 @@
+name: appcraft_test_bundle_flutter_example
+publish_to: none
+
+environment:
+  sdk: ^3.11.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  appcraft_test_bundle_flutter:
+    path: ..
+  flutter_test:
+    sdk: flutter
+  lints: ^6.1.0
