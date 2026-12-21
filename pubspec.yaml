@@ -1,0 +1,11 @@
+name: appcraft_test_bundle_flutter
+description: Compile compatible Flutter tests together, retry individual files when needed, and report each file's results as JSON.
+version: 0.1.0
+repository: https://github.com/AppCraftTeam/appcraft-test-bundle-flutter
+
+environment:
+  sdk: ^3.11.3
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.31.2

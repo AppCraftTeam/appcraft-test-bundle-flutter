@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install CLI dependencies
+        run: dart pub get --no-example
+
+      - name: Install example dependencies
+        working-directory: example
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        run: dart analyze --fatal-infos --fatal-warnings
+
+      - name: Run unit and integration tests with coverage
+        run: |
+          dart test --concurrency=1 --coverage=coverage
+          test -n "$(find coverage -name '*.json' -size +0c -print -quit)"
+
+      - name: Run the example with Flutter
+        working-directory: example
+        run: flutter test --no-pub
+
+      - name: Verify the full selection, the subtree and coverage
+        working-directory: example
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_report() {
+            local directory="$1"
+            local expected
+            expected=$(find "$directory" -type f -name '*_test.dart' | jq -R . | jq -s 'sort')
+            jq -e --arg directory "$directory" --argjson expected "$expected" '
+              .schemaVersion == 1 and .directory == $directory and
+              .exitCode == 0 and .bundle.exitCode == 0 and .bundle.error == null and
+              ($expected | length > 0) and ([.files[].path] == $expected) and
+              all(.files[];
+                .result == "passed" and
+                if .path == "test/domain/locale_test.dart" then
+                  .bundle.status == "notBundled" and .separate.reason == "excluded"
+                  and .separate.status == "passed"
+                else
+                  .bundle.status == "passed" and .separate == null
+                end
+              )
+            ' .dart_tool/appcraft_test_bundle_flutter/report.json
+          }
+          dart run appcraft_test_bundle_flutter run
+          verify_report test
+          dart run appcraft_test_bundle_flutter run test/presentation/catalog
+          verify_report test/presentation/catalog
+          dart run appcraft_test_bundle_flutter run --coverage --reporter failures-only
+          verify_report test
+          grep -q '^SF:.*lib/cart\.dart$' coverage/lcov.info
+
+      - name: Check the package archive
+        run: dart pub publish --dry-run

@@ -1,0 +1,39 @@
+# Dart and Flutter tooling
+.dart_tool/
+.flutter-plugins-dependencies
+.pub/
+build/
+coverage/
+doc/api/
+pubspec.lock
+
+# Local files
+.idea/
+*.iml
+*.log
+.DS_Store
+.vscode/
+*.tmp
+*.swp
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.jks
+**/android/key.properties
+
+# Temporary test projects
+.fixture-*/
+/example/test/bundle-*/
+
+# Repository files and CLI tests
+/.git
+/.github/
+/.gitignore
+/.pubignore
+/analysis_options.yaml
+/test/
